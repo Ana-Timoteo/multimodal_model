@@ -1,0 +1,10 @@
+.\.venv\Scripts\Activate.ps1
+
+
+cd acoustic_detection\acoustic_detection_1\src
+
+py build_data.py
+py pca_dfa.py
+py masking.py
+py detect.py 29-06-23.wav --periodos timeframes_29-06.csv
+py detect.py 27-07-23.wav --periodos timeframes_27-07.csv

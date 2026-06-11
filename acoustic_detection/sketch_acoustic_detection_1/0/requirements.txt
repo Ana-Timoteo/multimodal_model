@@ -1,0 +1,6 @@
+numpy
+scipy
+matplotlib
+soundfile
+# opcional, só se quiseres máscaras côncavas fiéis ao boundary(...,0.1) do MATLAB:
+# alphashape

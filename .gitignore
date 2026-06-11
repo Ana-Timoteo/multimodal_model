@@ -1,0 +1,28 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Dados brutos
+**/data/
+*.wav
+**/audio/
+**/video/
+**/sensors/
+
+# Modelos treinados e resultados
+**/models/
+**/results/
+*.npz
+
+# Logs e arquivos temporários
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
