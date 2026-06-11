@@ -1,4 +1,5 @@
 .\.venv\Scripts\Activate.ps1
+deactivate
 
 
 cd acoustic_detection\acoustic_detection_1\src
