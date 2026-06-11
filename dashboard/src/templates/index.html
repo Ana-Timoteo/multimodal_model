@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deteção Acústica de Vespa Asiática</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; max-width: 820px;
+           margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
+    h1 { font-size: 1.4rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+                margin: 16px 0; }
+    button { padding: 10px 18px; font-size: 1rem; border: none; border-radius: 8px;
+             background: #2563eb; color: white; cursor: pointer; }
+    button:disabled { background: #9ca3af; cursor: default; }
+    input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+    .banner { padding: 16px; border-radius: 10px; font-size: 1.2rem;
+              font-weight: 600; text-align: center; margin: 16px 0; }
+    .detected { background: #fee2e2; color: #991b1b; }
+    .clear { background: #dcfce7; color: #166534; }
+    .idle { background: #f3f4f6; color: #555; }
+    table { border-collapse: collapse; margin-top: 12px; }
+    td, th { border: 1px solid #ddd; padding: 6px 12px; text-align: left; }
+    img { max-width: 100%; margin-top: 16px; border: 1px solid #eee; border-radius: 8px; }
+    .muted { color: #666; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Deteção Acústica de Vespa Asiática</h1>
+  <p class="muted">Grava som do microfone e corre o modelo treinado para detetar a presença de vespa.</p>
+
+  <div class="controls">
+    <label>Segundos a gravar:
+      <input type="number" id="seconds" value="5" min="1" max="60" style="width:64px">
+    </label>
+    <button id="micBtn" onclick="run('mic')">Gravar do microfone</button>
+  </div>
+
+  <div class="controls">
+    <label>Testar ficheiro de data/audio/:
+      <input type="text" id="filename" placeholder="29-06-23.wav" style="width:200px">
+    </label>
+    <button id="fileBtn" onclick="run('file')">Testar ficheiro</button>
+  </div>
+
+  <div id="banner" class="banner idle">Pronto. Clica num botão para testar.</div>
+
+  <div id="details"></div>
+  <div id="plot"></div>
+
+  <script>
+    async function run(mode) {
+      const micBtn = document.getElementById('micBtn');
+      const fileBtn = document.getElementById('fileBtn');
+      const banner = document.getElementById('banner');
+      const details = document.getElementById('details');
+      const plot = document.getElementById('plot');
+
+      micBtn.disabled = true; fileBtn.disabled = true;
+      details.innerHTML = ''; plot.innerHTML = '';
+      banner.className = 'banner idle';
+      banner.textContent = (mode === 'mic')
+        ? 'A gravar e a analisar...' : 'A analisar o ficheiro...';
+
+      const body = { mode: mode };
+      if (mode === 'mic') {
+        body.seconds = document.getElementById('seconds').value;
+      } else {
+        body.filename = document.getElementById('filename').value || '29-06-23.wav';
+      }
+
+      try {
+        const response = await fetch('/detect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+
+        if (data.error) {
+          banner.className = 'banner idle';
+          banner.textContent = 'Erro: ' + data.error;
+        } else {
+          if (data.hornet_detected) {
+            banner.className = 'banner detected';
+            banner.textContent = 'VESPA DETETADA  (' + data.hornet_seconds + ' s)';
+          } else {
+            banner.className = 'banner clear';
+            banner.textContent = 'Sem vespa detetada';
+          }
+
+          let rows = '';
+          for (const key in data.counts) {
+            rows += '<tr><td>' + key + '</td><td>' + data.counts[key] + ' s</td></tr>';
+          }
+          details.innerHTML =
+            '<p>Segundos analisados: <b>' + data.total_seconds + '</b></p>' +
+            '<table><tr><th>Classe</th><th>Segundos</th></tr>' + rows + '</table>';
+
+          if (data.plot) {
+            plot.innerHTML = '<img src="' + data.plot + '" alt="grafico de detecao">';
+          }
+        }
+      } catch (err) {
+        banner.className = 'banner idle';
+        banner.textContent = 'Erro de comunicação: ' + err;
+      }
+
+      micBtn.disabled = false; fileBtn.disabled = false;
+    }
+  </script>
+</body>
+</html>

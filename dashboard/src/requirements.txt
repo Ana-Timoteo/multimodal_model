@@ -1,0 +1,8 @@
+flask
+sounddevice
+soundfile
+numpy
+scipy
+matplotlib
+alphashape
+shapely
