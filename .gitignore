@@ -19,6 +19,7 @@ __pycache__/
 # Modelos treinados e resultados
 **/models/
 **/results/
+**/rascunho/
 *.npz
 
 # Logs e arquivos temporários
@@ -26,3 +27,7 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Claude local configuration
+.claude/
+CLAUDE.md

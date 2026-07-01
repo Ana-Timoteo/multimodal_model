@@ -1,0 +1,7 @@
+start,end,present,label
+0,80,1,v3.1_hornet_faint
+80,260,0,v3.2_without_hornet
+260,360,1,v3.3_hornet_faint
+360,410,0,v3.4_without_hornet
+410,1060,1,v3.5_hornet_loud
+1060,1160,1,v3.6_hornet_faint

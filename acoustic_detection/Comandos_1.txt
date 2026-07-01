@@ -7,5 +7,17 @@ cd acoustic_detection\acoustic_detection_1\src
 py build_data.py
 py pca_dfa.py
 py masking.py
-py detect.py 29-06-23.wav --periodos timeframes_29-06.csv
-py detect.py 27-07-23.wav --periodos timeframes_27-07.csv
+
+Novos videos
+py detect.py "29-06-23.wav" --export
+py detect.py "27-07-23.wav" --export
+
+Videos utilizados mas completos
+py detect.py "15-12-22 B_with_sound_02.wav" --export
+py detect.py "15-12-22_with_sound_02.wav" --export
+
+Bons para a avaliação
+py detect.py "15-12-22 B_with_sound_02.wav" --export
+py detect.py "15-12-22_with_sound_02.wav" --export
+py detect.py "29-06-23.wav" --export
+

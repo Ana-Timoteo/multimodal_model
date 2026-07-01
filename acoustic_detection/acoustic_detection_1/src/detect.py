@@ -1,31 +1,26 @@
 """
 detect.py
 
-Testa uma gravação: desliza 1 s, calcula o score DF (CCP) de cada segundo e
-classifica por ponto-em-polígono.
+Runs detection on a WAV recording: slides a 1-second window, computes the
+DF score (CCP) for each second, and classifies by point-in-polygon.
 
-Relatório por segundo + eventos de vespa (sempre). Se passares --periodos
-<csv> (colunas start,end,presente,rotulo), faz também a tabela por período,
-comparável às Tabelas 1/2 do paper, com exatidão.
+Reads:  models/dfa_model.npz, models/masks.npz
+Writes: results/fig_<name>.png
+        results/predictions_<name>.csv               (full recording, with --export)
+        results/predictions_<name>_seg_<s>-<e>.csv   (segment, with --export --start/--end)
 
-`CCP.m` + `test_recordings.m`.
+Usage:
+    python detect.py <wav_file>
+    python detect.py <wav_file> --export
+    python detect.py <wav_file> --start 60 --end 120
+    python detect.py <wav_file> --start 60 --end 120 --export
 
-Dado o modelo treinado (dfa_model.npz + masks.npz), testa uma gravação:
-  1) Desliza uma janela de 1 s (salto de 1 s, como increment_shift=round(S_R*1)).
-  2) Para cada segundo: 2DFT -> corta linhas 4:60 -> normaliza pela amplitude
-     (max da coluna 0 da 2DFT CORTADA, fiel ao CCP.m) -> produto interno (CCP)
-     com cada imagem discriminante -> (df_x, df_y).
-  3) Classifica cada ponto por ponto-em-polígono nas 4 máscaras.
-  4) Decisão final: há vespa se algum segundo cair (só) na máscara da vespa.
-
-
-Uso:
-    python detect.py "audio/29-06-23.wav"
-    python detect.py "audio/29-06-23.wav" --periodos periodos.csv
-    python detect.py "audio/29-06-23.wav" --start 906 --end 915
-
-Lê:    results/dfa_model.npz, results/masks.npz
-Grava: results/fig_<nome>.png
+Arguments:
+    wav_file        Name of the WAV file inside data/audio/ (e.g. 29-06-23.wav)
+    --export        Save per-second predictions to results/
+                    Required before running evaluate.py
+    --start <s>     Start time in seconds (analyse only a segment of the recording)
+    --end   <s>     End time in seconds (used together with --start)
 """
 
 import os
@@ -40,28 +35,22 @@ import matplotlib.pyplot as plt
 from two_dft import two_dft, CROP, SR, MF, TR
 from masking import in_polygon, CLASSES
 
-#RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
-#os.makedirs(RESULTS, exist_ok=True)
-#MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
-#os.makedirs(MODELS, exist_ok=True)
 SRC_DIR = os.path.dirname(os.path.abspath(__file__))
 MODULE_DIR = os.path.dirname(SRC_DIR)
 PROJECT_ROOT = os.path.dirname(os.path.dirname(MODULE_DIR))
 DATA_AUDIO = os.path.join(PROJECT_ROOT, "data", "audio")
 RESULTS = os.path.join(MODULE_DIR, "results")
 MODELS = os.path.join(MODULE_DIR, "models")
-TIMEFRAMES = os.path.join(MODULE_DIR, "data_timeframes")
 os.makedirs(RESULTS, exist_ok=True)
 
-MIN_HORNET = 1   # nº mínimo de segundos de vespa p/ um período contar como positivo
-# 1 s é o mínimo para não ser um falso positivo ridículo, e é um valor razoável
 
 # Desliza uma janela de 1 s (salto de 1 s) e calcula o score DF de cada segundo.
 # Devolve as coordenadas DF (df_x, df_y) e o tempo (s) de cada janela.
-def ccp_scores(signal, sr, new_dfa, new_dfa2):
-    spectrum_1 = new_dfa.flatten(order="F")
-    spectrum_2 = new_dfa2.flatten(order="F")
-    window_length = round(sr)
+## ADD mean_vector
+def ccp_scores(signal, sr, new_dfa, new_dfa2,mean_vector):
+    spectrum_1 = new_dfa.flatten(order="F") # transforma a matriz 2D em vetor 1D 
+    spectrum_2 = new_dfa2.flatten(order="F") # 2D -> 1D imagem para vetor
+    window_length = round(sr) # sr 48000 amostras = 1 segundo
 
     df_x = []
     df_y = []
@@ -70,11 +59,22 @@ def ccp_scores(signal, sr, new_dfa, new_dfa2):
     for start in range(0, last_start, window_length):
         section = signal[start:start + window_length]
         _, two_d_transform, _ = two_dft(section, MF, TR, sr)
-        cropped = np.abs(two_d_transform[CROP, :])
-        scaled = cropped / cropped[:, 0].max()
-        vector = scaled.flatten(order="F")
-        df_x.append(vector @ spectrum_1)
-        df_y.append(vector @ spectrum_2)
+
+        cropped = np.abs(two_d_transform[CROP, :]) # corta a 2DFT para frequências 75..1475 Hz
+        dc_full_max = np.abs(two_d_transform[:, 0]).max()   # max da coluna DC COMPLETA
+        scaled = cropped / dc_full_max # para ser relativo e n depender força do sinal
+
+        # add change
+        # vector = scaled.flatten(order="F")
+        # df_x.append(vector @ spectrum_1)
+        # df_y.append(vector @ spectrum_2)
+        # times.append(start / sr)
+
+        vector = scaled.flatten(order="F") # 2D -> 1D
+        vector_centered = vector - mean_vector
+
+        df_x.append(vector_centered @ spectrum_1)  # (n_freq, n_frames)
+        df_y.append(vector_centered @ spectrum_2) # (n_freq, n_rep)
         times.append(start / sr)
 
     df_x = np.array(df_x)
@@ -84,7 +84,7 @@ def ccp_scores(signal, sr, new_dfa, new_dfa2):
 
 
 # Classifica cada ponto: fica numa classe só se cair numa única máscara.
-# Devolve um array de rótulos (strings).
+# Pontos fora de todas as máscaras ou em múltiplas são classificados como "other".
 def classify(df_x, df_y, masks):
     inside = {}
     for class_name in CLASSES:
@@ -104,69 +104,37 @@ def classify(df_x, df_y, masks):
     return labels
 
 
-# Conta os comprimentos das corridas de segundos consecutivos de 'vespa'.
-# Devolve a lista de comprimentos.
-def hornet_events(labels):
-    runs = []
-    current = 0
-    for label in labels:
-        if label == "asian_hornet":
-            current = current + 1
-        else:
-            if current > 0:
-                runs.append(current)
-            current = 0
-    if current > 0:
-        runs.append(current)
-    return runs
+# Grava as previsões por segundo num CSV para uso posterior em evaluate.py.
+# Cada linha corresponde a um segundo do áudio: tempo, coordenadas DF e classe prevista.
+def save_predictions(df_x, df_y, times, labels, file_path):
+    with open(file_path, "w", newline="", encoding="utf-8") as file_obj:
+        writer = csv.writer(file_obj)
+        writer.writerow(["time_s", "df1", "df2", "predicted_class", "hornet_detected"])
+        for i in range(len(times)):
+            if labels[i] == "asian_hornet":
+                hornet_flag = 1
+            else:
+                hornet_flag = 0
+            writer.writerow([
+                f"{times[i]:.3f}",
+                f"{df_x[i]:.6f}",
+                f"{df_y[i]:.6f}",
+                labels[i],
+                hornet_flag,
+            ])
+    print(f"Predictions saved to {file_path}")
 
 
-# Lê um CSV de períodos e compara a deteção com a verdade conhecida.
-# Imprime uma tabela ao estilo das Tabelas 1/2 e a exatidão por período.
-def period_report(times, labels, csv_path):
-    rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
-
-    print(f"\n{'rotulo':18s} {'janela(s)':14s} {'verdade':9s} "
-          f"{'detetada':9s} {'asian_hornet_s':8s} match")
-    print("-" * 70)
-
-    correct = 0
-    for row in rows:
-        start = float(row["start"])
-        end = float(row["end"])
-        present = int(row["presente"])
-
-        in_period = (times >= start) & (times < end)
-        hornet_seconds = int(np.sum(labels[in_period] == "asian_hornet"))
-        detected = hornet_seconds >= MIN_HORNET
-        is_match = detected == bool(present)
-        if is_match:
-            correct = correct + 1
-
-        label = row.get("rotulo") or f"{start:.0f}-{end:.0f}"
-        window_text = f"{start:.0f}-{end:.0f}"
-        truth_text = "asian_hornet" if present else "without asian_hornet"
-        detected_text = "sim" if detected else "no"
-        match_text = "OK" if is_match else "X"
-        print(f"{label[:18]:18s} {window_text:14s} {truth_text:9s} "
-              f"{detected_text:9s} {hornet_seconds:<8d} {match_text}")
-
-    accuracy = 100 * correct / len(rows)
-    print("-" * 70)
-    print(f"Exatidão por período: {correct}/{len(rows)} ({accuracy:.1f}%)")
-
-
-# Analisa uma gravação: calcula scores DF, classifica e imprime os relatórios.
-# Devolve as coordenadas DF e os rótulos.
-def run(wav_path, start=None, end=None, periods_csv=None):
-    #data, sr = sf.read(wav_path, always_2d=True)
+# Analisa uma gravação: calcula scores DF, classifica e imprime o resumo por segundo.
+# Devolve as coordenadas DF e os rótulos classificados.
+def run(wav_path, start=None, end=None, export=False):
     wav_path = os.path.join(DATA_AUDIO, wav_path)
-    if periods_csv is not None:
-        periods_csv = os.path.join(TIMEFRAMES, periods_csv)
+    audio_name = os.path.splitext(os.path.basename(wav_path))[0]
     data, sr = sf.read(wav_path, always_2d=True)
 
     signal = data[:, 0].astype(np.float64)
 
+    # usar o segmento do áudio se start/end forem fornecidos
     offset = 0.0
     if start is not None:
         offset = float(start)
@@ -177,42 +145,40 @@ def run(wav_path, start=None, end=None, periods_csv=None):
             high = len(signal)
         signal = signal[low:high]
 
-    #model = np.load(os.path.join(MODELS, "dfa_model.npz"), allow_pickle=True)
-    #masks_file = np.load(os.path.join(MODELS, "masks.npz"), allow_pickle=True)
+    # carregar o modelo DFA e as máscaras das classes
     model = np.load(os.path.join(MODELS, "dfa_model.npz"), allow_pickle=True)
     masks_file = np.load(os.path.join(MODELS, "masks.npz"), allow_pickle=True)
 
+    # criar dic
     masks = {}
     for class_name in CLASSES:
         masks[class_name] = masks_file["poly_" + class_name]
 
-    df_x, df_y, times = ccp_scores(signal, sr, model["new_dfa"], model["new_dfa2"])
+    # audio -> 2DFT -> scores DF -> classifica
+    ## ADD mean_vector
+    df_x, df_y, times = ccp_scores(signal, sr, model["new_dfa"], model["new_dfa2"], model["mean_vector"])
     times = times + offset
     labels = classify(df_x, df_y, masks)
 
-    # relatório por segundo (sempre)
-    print(f"\nsegundos analisados: {len(labels)}")
-    for class_name in CLASSES + ["nenhuma"]:
+    # cada ponto recebe uma classe 
+    print(f"Seconds analyzed: {len(labels)}")
+    for class_name in CLASSES + ["other"]:
         count = int(np.sum(labels == class_name))
-        print(f"  {class_name:8s}: {count:4d} s")
-
-    runs = hornet_events(labels)
-    if len(runs) > 0:
-        print(f"\neventos de asian_hornet: {len(runs)} | maior = {max(runs)} s")
-    else:
-        print(f"\neventos de asian_hornet: 0")
-
-    total_hornet = int(np.sum(labels == "asian_hornet"))
-    if total_hornet > 0:
-        print(f">>> ASIAN HORNET detetada ({total_hornet} s)")
-    else:
-        print(f">>> ASIAN HORNET NÃO detetada ({total_hornet} s)")
-
-    # relatório por período (Tabelas 1/2)
-    if periods_csv is not None:
-        period_report(times, labels, periods_csv)
+        print(f"  {class_name}: {count} s")
 
     plot_detection(df_x, df_y, labels, masks, wav_path)
+
+    if export:
+        # construir o sufixo de segmento se foi analisado apenas um intervalo
+        if start is not None and end is not None:
+            segment_suffix = f"_seg_{int(start)}-{int(end)}"
+        elif start is not None:
+            segment_suffix = f"_seg_{int(start)}-end"
+        else:
+            segment_suffix = ""
+        predictions_file_path = os.path.join(RESULTS, f"predictions_{audio_name}{segment_suffix}.csv")
+        save_predictions(df_x, df_y, times, labels, predictions_file_path)
+
     return df_x, df_y, labels
 
 
@@ -221,7 +187,7 @@ def plot_detection(df_x, df_y, labels, masks, wav_path):
     edge_color = {"asian_hornet": "red", "bee": "blue",
                   "winter": "black", "summer": "cyan"}
     point_color = {"asian_hornet": "red", "bee": "blue", "winter": "gray",
-                   "summer": "cyan", "nenhuma": "lightgray"}
+                   "summer": "cyan", "other": "lightgray"}
 
     figure, axis = plt.subplots(figsize=(8, 7))
 
@@ -238,10 +204,10 @@ def plot_detection(df_x, df_y, labels, masks, wav_path):
         if selected.any():
             axis.scatter(df_x[selected], df_y[selected], marker="*", s=90,
                          color=point_color[class_name], edgecolor="k",
-                         linewidth=0.3, label=f"teste: {class_name}")
+                         linewidth=0.3, label=f"test: {class_name}")
 
     axis.set(xlabel="DF score 1", ylabel="DF score 2",
-             title="Deteção nas máscaras")
+             title="Detection result")
     axis.legend()
     axis.grid(True)
 
@@ -249,14 +215,31 @@ def plot_detection(df_x, df_y, labels, masks, wav_path):
     out_path = os.path.join(RESULTS, f"fig_{name}.png")
     figure.tight_layout()
     figure.savefig(out_path, dpi=130)
-    print(f"figura guardada em {out_path}")
+    print(f"Figure saved to {out_path}")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("wav")
-    parser.add_argument("--start", type=float)
-    parser.add_argument("--end", type=float)
-    parser.add_argument("--periodos")
+    parser = argparse.ArgumentParser(
+        description="Run Asian hornet detection on a WAV recording."
+    )
+    parser.add_argument(
+        "wav",
+        help="Name of the WAV file inside data/audio/ (e.g. 29-06-23.wav)",
+    )
+    parser.add_argument(
+        "--start",
+        type=float,
+        help="Start time in seconds (analyse only a segment of the recording)",
+    )
+    parser.add_argument(
+        "--end",
+        type=float,
+        help="End time in seconds (used together with --start)",
+    )
+    parser.add_argument(
+        "--export",
+        action="store_true",
+        help="Save per-second predictions to results/predictions_<name>.csv",
+    )
     args = parser.parse_args()
-    run(args.wav, args.start, args.end, args.periodos)
+    run(args.wav, args.start, args.end, args.export)

@@ -11,6 +11,12 @@ Classes (mesma ordem do PCA_DFA.m / masking.m):
 
 """
 
+
+
+
+
+
+
 import os
 import numpy as np
 import soundfile as sf
@@ -27,6 +33,7 @@ MODELS = os.path.join(MODULE_DIR, "models")
 os.makedirs(MODELS, exist_ok=True)
 
 WINDOW = 0.5   # +/- 0.5 s em torno de cada marca -> extrato de 1 s
+# marca 21.0s -> extrato 20.5..21.5 s
 
 # caminhos dos ficheiros (edita aqui)
 FILES = {
@@ -91,22 +98,29 @@ def load_audio(path):
 
 
 # Para cada marca de tempo: recorta 1 s, calcula a 2DFT cortada e normaliza
-# pela amplitude (max da coluna 0 Hz da 2DFT completa). Fiel ao TDB.m.
-# Devolve a lista de vetores (uma 2DFT achatada por marca).
+# pela amplitude (max da coluna 0 Hz da 2DFT completa)
+# Devolve a lista de vetores 
 def extract(signal, sr, marks):
     half = int(round(WINDOW * sr))
     vectors = []
+
     for mark in marks:
         center = int(round(mark * sr))
         low = center - half
         high = center + half
+
         if low < 0 or high > len(signal):
             print(f"  ! marca {mark}s fora dos limites — ignorada")
             continue
+
         cropped, dc_column, _ = tdft_extract(signal[low:high], sr=sr, mf=MF, tr=TR)
-        amplitude = dc_column.max()
-        normalized = cropped / amplitude
-        vector = normalized.flatten(order="F")   # ordem 'F' = column-major (MATLAB)
+        # cropped from 75..1475 Hz Matriz(n_freq, n_rep)
+        # dc_column from 0..24000 Hz 
+        amplitude = dc_column.max() # completa
+        #amplitude = cropped[:, 0].max() # cortada 75hz-1475hz
+        normalized = cropped / amplitude # valores ficam relativos à amplitude máxima
+        # 2D -> 1D 
+        vector = normalized.flatten(order="F")   # 1 extrato de áudio → vetor com 2793 features
         vectors.append(vector)
     return vectors
 
@@ -128,9 +142,11 @@ def build():
     # 2) extrair os vetores de cada conjunto de marcas
     groups = {}
     for group_name in TIMINGS:
-        source_letter, marks = TIMINGS[group_name]
-        signal, sr = audio[source_letter]
-        groups[group_name] = extract(signal, sr, marks)
+        file_path, marks = TIMINGS[group_name] # maks = lista de tempos (s) para cada grupo
+        signal, sr = audio[file_path] # carrega o ficheiro de áudio correspondente
+        groups[group_name] = extract(signal, sr, marks) # groups[group_name] IHD,RHD1,RHD2,BH,...
+        # lista com os vetores de cada marca de tempo (extratos de 1s) para cada grupo
+
         print(f"  {group_name:6s}: {len(groups[group_name]):3d} extratos")
 
     # 3) juntar os conjuntos por classe e empilhar na ordem certa
@@ -138,20 +154,28 @@ def build():
     sizes = {}
     shape_2d = None
     for class_name in CLASSES:
-        group_names = CLASSES[class_name]
-        class_vectors = []
+        group_names = CLASSES[class_name] # lista de grupos que formam a classe
+        #print('group_names:', group_names)
+
+        class_vectors = [] # vetores de vários grupos juntos, todos pertencentes à mesma classe
         for group_name in group_names:
             for vector in groups[group_name]:
                 class_vectors.append(vector)
-        class_blocks.append(np.array(class_vectors))
-        sizes[class_name] = len(class_vectors)
-    training_database = np.vstack(class_blocks)
 
-    # forma 2D (57 x n_rep) a partir do primeiro vetor, para reconstruir imagens
+        class_blocks.append(np.array(class_vectors)) # (n_vectors, n_features) Matriz com todos os vetores de uma classe
+        # class_vectors = 88 vetore e cada vetor = 2793 features 
+        # 1 matriz por classe
+        sizes[class_name] = len(class_vectors) # para saber onde começa e acaba cada classe na TDB final
+
+    # TDB (n_vectors, n_features) = (88+112+81+20, 2793) = (301, 2793)
+    # cada linha  → um extrato de áudio, cada coluna → uma feature da 2DFT
+    training_database = np.vstack(class_blocks) # impilha todas as matrizes de cada classe numa única matriz (TDB)
+
+    # Shape 2D (57 x n_rep) para reconstruir imagens mais tarde
     first_group = list(groups.values())[0]
     first_vector = first_group[0]
     n_rep = first_vector.size // 57
-    shape_2d = (57, n_rep)
+    shape_2d = (57, n_rep) # 1D to 2D , can be (57,49), n_rep can change
 
     print(f"\n  TDB = {training_database.shape[0]} extratos x "
           f"{training_database.shape[1]} features")

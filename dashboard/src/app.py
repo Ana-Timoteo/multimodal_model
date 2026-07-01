@@ -14,6 +14,12 @@ Abre:   http://127.0.0.1:5000
         http://<IP-do-Pi>:5000
 """
 
+
+
+
+
+
+
 import os
 import sys
 import io
