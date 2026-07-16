@@ -19,5 +19,5 @@ py detect.py "15-12-22_with_sound_02.wav" --export
 Bons para a avaliação
 py detect.py "15-12-22 B_with_sound_02.wav" --export
 py detect.py "15-12-22_with_sound_02.wav" --export
-py detect.py "29-06-23.wav" --export
+py detect.py "27-07-23.wav" --export
 
