@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Protótipo Stop Vespa</title>
+
+    <link rel="stylesheet" href="/static/style.css?v={{ version }}">
+</head>
+<body>
+
+    <!-- HEADER FIXO: estado do Pi, streams e gravacoes manuais -->
+    <div id="command-header">
+
+        <h1>Protótipo Stop Vespa</h1>
+
+        <div>
+            <div id="temperature-indicator" class="status-indicator status-ok">
+                Temperatura: --°C
+            </div>
+
+            <div id="cpu-indicator" class="status-indicator status-ok">
+                CPU: --%
+            </div>
+
+            <div id="disk-indicator" class="status-indicator status-ok">
+                Pen: --%
+            </div>
+        </div>
+
+        <div class="toggle-row">
+
+            <button id="toggle-camera-stream" class="toggle-button" onclick="toggleCameraStream()">
+                Stream Câmara
+                <span class="toggle-state">OFF</span>
+            </button>
+
+            <button id="toggle-microphone-stream" class="toggle-button" onclick="toggleMicrophoneStream()">
+                Stream Microfone
+                <span class="toggle-state">OFF</span>
+            </button>
+
+            <span class="toggle-separator"></span>
+
+            <button id="toggle-recording-video" class="toggle-button" onclick="toggleRecording('video')">
+                Gravar Vídeo
+                <span class="toggle-state">OFF</span>
+            </button>
+
+            <button id="toggle-recording-audio" class="toggle-button" onclick="toggleRecording('audio')">
+                Gravar Áudio
+                <span class="toggle-state">OFF</span>
+            </button>
+
+            <button id="toggle-recording-combined" class="toggle-button" onclick="toggleRecording('combined')">
+                Gravar Combinado
+                <span class="toggle-state">OFF</span>
+            </button>
+
+            <!-- Grava também o 2.º microfone no Gravar Áudio e no Gravar
+                 Combinado (ver header.js). Desativada se o 2.º microfone
+                 não estiver configurado no config.py. -->
+            <label id="second-microphone-option" class="header-option">
+                <input type="checkbox" id="second-microphone-checkbox">
+                + 2.º microfone
+            </label>
+
+        </div>
+
+        <!-- Só aparece enquanto há vídeos a ser convertidos (ver header.js). -->
+        <div id="processing-banner"></div>
+
+        <!-- Só aparece quando o microfone ou a câmara falham, ou quando
+             o site perde a ligação ao Pi (ver header.js). -->
+        <div id="sensor-alert-banner">
+            <div id="sensor-alert-lines"></div>
+            <button id="sensor-alert-mute" onclick="muteSensorAlertSound()">Silenciar</button>
+        </div>
+
+    </div>
+
+    <!-- ECRA DE VISUALIZACAO: mostra o stream ao vivo ou, quando se
+         carrega em "Ver" numa gravacao, essa gravacao. -->
+    <div id="camera-box" class="off">
+
+        <!-- So' aparece enquanto se ve uma gravacao. Fecha a
+             visualizacao e devolve o ecra ao stream. -->
+        <button id="playback-close" onclick="backToStream()" title="Fechar">✕</button>
+
+        <img id="camera" alt="Stream da câmara">
+
+        <div id="playback">
+            <video id="playback-video" controls></video>
+            <img id="playback-image" alt="Imagem da deteção">
+            <audio id="playback-audio" controls></audio>
+        </div>
+
+        <span id="camera-placeholder">Stream da câmara desligado</span>
+
+        <!-- Caixas das deteções ao vivo, desenhadas por cima do vídeo a
+             partir do .json do take (ver recordings.js). Não recebe
+             cliques, para os controlos do vídeo continuarem a funcionar. -->
+        <canvas id="playback-overlay"></canvas>
+    </div>
+
+    <div id="playback-bar">
+        <span id="playback-name"></span>
+        <button class="stop" onclick="backToStream()">Voltar ao stream</button>
+    </div>
+
+    <!-- GRAVACOES JA GUARDADAS NA PEN -->
+    <div id="recordings">
+        <div class="panel-title">Gravações</div>
+
+        <div class="table-row table-header">
+            <span>Data / Hora</span>
+            <span>Tipo</span>
+            <span>Tamanho</span>
+            <span>Ações</span>
+        </div>
+
+        <div id="recordings-list" class="table-list"></div>
+    </div>
+
+    <div id="notifications">
+        <div class="panel-title">Notificações</div>
+        <div id="notification-list"></div>
+    </div>
+
+    <!-- ABAS -->
+    <div class="tabs">
+        <button class="tab-button active" id="tab-btn-visual" onclick="showTab('visual')">
+            Deteção Visual<span class="tab-dot" id="tab-dot-visual"></span>
+        </button>
+        <button class="tab-button" id="tab-btn-acoustic" onclick="showTab('acoustic')">
+            Deteção Áudio<span class="tab-dot" id="tab-dot-acoustic"></span>
+        </button>
+        <button class="tab-button" id="tab-btn-combined" onclick="showTab('combined')">
+            Deteção Combinada<span class="tab-dot" id="tab-dot-combined"></span>
+        </button>
+        <button class="tab-button" id="tab-btn-classification" onclick="showTab('classification')">
+            Classificação<span class="tab-dot" id="tab-dot-classification"></span>
+        </button>
+    </div>
+
+    <!-- Os paineis das abas vivem em design/tabs/ e sao inseridos aqui
+         pelo web_page.py quando a pagina e' pedida. -->
+    <!--TAB:visual-->
+
+    <!--TAB:acoustic-->
+
+    <!--TAB:combined-->
+
+    <!--TAB:classification-->
+
+    <!-- O JavaScript esta dividido por ficheiros, na mesma ordem em que
+         estava antes tudo dentro do index2.html. A ordem importa: o
+         common.js e o header.js definem o que os outros usam, e o
+         init.js (o ultimo) e' que arranca os ciclos de atualizacao. -->
+    <script src="/static/js/common.js?v={{ version }}"></script>
+    <script src="/static/js/recordings.js?v={{ version }}"></script>
+    <script src="/static/js/header.js?v={{ version }}"></script>
+    <script src="/static/js/visual.js?v={{ version }}"></script>
+    <script src="/static/js/acoustic.js?v={{ version }}"></script>
+    <script src="/static/js/combined.js?v={{ version }}"></script>
+    <script src="/static/js/classification.js?v={{ version }}"></script>
+    <script src="/static/js/init.js?v={{ version }}"></script>
+
+</body>
+</html>

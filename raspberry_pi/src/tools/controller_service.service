@@ -1,0 +1,35 @@
+# controller_service.service
+#
+# O supervisor dos interruptores e dos LEDs (button_control.py). Arranca
+# sempre com o Pi e fica a correr mesmo com o programa parado -- e' ele
+# que deixa voltar a liga-lo pelo botao.
+#
+# Corre como root porque precisa de mandar no systemd (ligar e desligar
+# o program_service) e de desligar o Raspberry Pi.
+#
+# Instalar:
+#     sudo cp controller_service.service /etc/systemd/system/
+#     sudo systemctl daemon-reload
+#     sudo systemctl enable --now controller_service
+#
+# Ver o que ele esta a fazer:
+#     journalctl -u controller_service -f
+
+[Unit]
+Description=Stop Vespa - interruptores e LEDs
+After=multi-user.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/admin-02/multimodal_model/raspberry_pi/src
+ExecStart=/usr/bin/python3 tools/button_control.py
+
+# Sem buffer, para as mensagens aparecerem logo no journalctl.
+Environment=PYTHONUNBUFFERED=1
+
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

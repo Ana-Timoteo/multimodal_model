@@ -1,0 +1,78 @@
+<div id="panel-combined" class="tab-panel">
+
+    <h2>Deteção Combinada</h2>
+
+    <div class="controls">
+        <label>
+            Taxa deteção Img (s):
+            <input type="number" id="combined-image-interval" min="4" step="1" value="5">
+        </label>
+        <label>
+            Taxa deteção Áudio (s):
+            <input type="number" id="combined-audio-interval" min="1" step="1" value="1">
+        </label>
+
+        <!-- Azul em escuta/espera; só fica verde quando AMBOS os
+             sensores confirmam o evento. -->
+        <span id="combined-signal" class="listen-signal" title="Estado"></span>
+    </div>
+
+    <!-- Apenas um destes modos pode estar ligado de cada vez. -->
+    <div class="toggle-row">
+
+        <button id="combined-acoustic" class="toggle-button" onclick="toggleCombinedMode('acoustic')">
+            Evento Acústico
+            <span class="toggle-state">OFF</span>
+            <span class="sensor-squares">
+                <span class="sensor-square" data-sensor="acoustic" title="Áudio">A</span>
+                <span class="sensor-square" data-sensor="visual" title="Imagem">I</span>
+            </span>
+        </button>
+
+        <button id="combined-visual" class="toggle-button" onclick="toggleCombinedMode('visual')">
+            Evento Visual
+            <span class="toggle-state">OFF</span>
+            <span class="sensor-squares">
+                <span class="sensor-square" data-sensor="acoustic" title="Áudio">A</span>
+                <span class="sensor-square" data-sensor="visual" title="Imagem">I</span>
+            </span>
+        </button>
+
+        <button id="combined-acoustic_record" class="toggle-button" onclick="toggleCombinedMode('acoustic_record')">
+            Gravar Evento Acústico
+            <span class="toggle-state">OFF</span>
+            <span class="sensor-squares">
+                <span class="sensor-square" data-sensor="acoustic" title="Áudio">A</span>
+                <span class="sensor-square" data-sensor="visual" title="Imagem">I</span>
+            </span>
+        </button>
+
+        <button id="combined-visual_record" class="toggle-button" onclick="toggleCombinedMode('visual_record')">
+            Gravar Evento Visual
+            <span class="toggle-state">OFF</span>
+            <span class="sensor-squares">
+                <span class="sensor-square" data-sensor="acoustic" title="Áudio">A</span>
+                <span class="sensor-square" data-sensor="visual" title="Imagem">I</span>
+            </span>
+        </button>
+
+    </div>
+
+    <div id="combined-note" class="field-note"></div>
+
+    <div id="combined-history">
+        <div class="panel-title">Histórico de eventos</div>
+
+        <div class="table-row table-header">
+            <span>Data / Hora</span>
+            <span>Modo</span>
+            <span>V</span>
+            <span>A</span>
+            <span>Deteção</span>
+            <span>Ações</span>
+        </div>
+
+        <div id="combined-history-list" class="table-list"></div>
+    </div>
+
+</div>

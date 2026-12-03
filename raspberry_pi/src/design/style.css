@@ -1,0 +1,719 @@
+body {
+    background: #1e1e1e;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+}
+
+h1 {
+    margin-top: 10px;
+}
+
+#camera-box {
+    position: relative;
+    width: 80%;
+    max-width: 800px;
+    aspect-ratio: 4 / 3;
+    margin: 20px auto;
+    border-radius: 10px;
+    border: 3px solid #555;
+    background: #141414;
+    color: #777;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+/* Com o stream desligado, a caixa encolhe para uma faixa baixa,
+   para as notificacoes e as abas ficarem visiveis sem scroll. */
+#camera-box.off {
+    aspect-ratio: auto;
+    height: 60px;
+}
+
+#camera {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: none;
+}
+
+.controls {
+    margin-top: 20px;
+}
+
+button {
+    font-size: 18px;
+    padding: 15px 25px;
+    margin: 8px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.8;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.photo {
+    background: #3498db;
+    color: white;
+}
+
+.record {
+    background: #e74c3c;
+    color: white;
+}
+
+.stop {
+    background: #555;
+    color: white;
+}
+
+.focus {
+    background: #f39c12;
+    color: white;
+}
+
+.focus-mode {
+    background: #27ae60;
+    color: white;
+}
+
+.status-indicator {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 4px 14px;
+    display: inline-block;
+    transition: color 0.4s ease;
+}
+
+.status-cold {
+    color: #3498db;
+}
+
+.status-ok {
+    color: #27ae60;
+}
+
+.status-warning {
+    color: #f39c12;
+}
+
+.status-critical {
+    color: #e74c3c;
+}
+
+/* ABAS */
+.tabs {
+    display: flex;
+    justify-content: center;
+    margin-top: 30px;
+    border-bottom: 2px solid #444;
+}
+
+.tab-button {
+    background: transparent;
+    color: #aaa;
+    font-size: 18px;
+    padding: 12px 24px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    margin: 0;
+}
+
+.tab-button.active {
+    color: white;
+    border-bottom: 3px solid #3498db;
+}
+
+.tab-panel {
+    display: none;
+}
+
+.tab-panel.active {
+    display: block;
+}
+/* HEADER FIXO (centro de comando) */
+#command-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #1e1e1e;
+    margin: -20px -20px 0 -20px;
+    padding: 12px 20px 14px 20px;
+    border-bottom: 2px solid #333;
+}
+
+#command-header h1 {
+    margin: 0 0 4px 0;
+    font-size: 26px;
+}
+
+.toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.toggle-separator {
+    width: 2px;
+    background: #444;
+    margin: 0 6px;
+}
+
+/* Botao toggle: cinzento = OFF, verde = ON */
+.toggle-button {
+    background: #555;
+    color: white;
+    min-width: 170px;
+    margin: 0;
+    padding: 10px 18px;
+    font-size: 17px;
+    line-height: 1.3;
+    transition: background 0.2s ease;
+}
+
+.toggle-button.on {
+    background: #27ae60;
+}
+
+/* Opcao "+ 2.º microfone" ao lado dos botoes Gravar */
+.header-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 15px;
+    color: #ddd;
+    cursor: pointer;
+    user-select: none;
+}
+
+.header-option input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.header-option.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.header-option.disabled input {
+    cursor: not-allowed;
+}
+
+.header-option.active {
+    color: #2ecc71;
+    font-weight: bold;
+}
+
+.toggle-state {
+    display: block;
+    font-size: 14px;
+    opacity: 0.9;
+    font-variant-numeric: tabular-nums;
+}
+
+/* PAINEL DE NOTIFICACOES (3 linhas visiveis, o resto com scroll) */
+#notifications {
+    width: 80%;
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: left;
+}
+
+.panel-title {
+    font-size: 15px;
+    color: #aaa;
+    margin-bottom: 4px;
+}
+
+#notification-list {
+    height: calc(3 * 23px + 8px);
+    overflow-y: auto;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: #141414;
+    padding: 4px 10px;
+    font-size: 15px;
+    line-height: 23px;
+}
+
+.notification-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notification-time {
+    color: #888;
+    margin-right: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.notification-error {
+    color: #e74c3c;
+}
+
+.notification-detection {
+    color: #2ecc71;
+}
+
+/* INDICADORES NAS ABAS: azul = processo ativo, verde a piscar = detetou */
+.tab-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-left: 8px;
+    vertical-align: middle;
+    background: transparent;
+}
+
+.tab-dot.active {
+    background: #3498db;
+}
+
+.tab-dot.detected {
+    background: #2ecc71;
+    animation: dot-blink 0.8s ease-in-out infinite;
+}
+
+@keyframes dot-blink {
+    50% {
+        opacity: 0.2;
+    }
+}
+
+/* Ecras estreitos (telemovel): o header deixa de ser fixo, senao
+   ocupava metade do ecra; botoes mais pequenos e sem separador. */
+@media (max-width: 700px) {
+    #command-header {
+        position: static;
+    }
+
+    .toggle-button {
+        min-width: 140px;
+        font-size: 15px;
+        padding: 8px 12px;
+    }
+
+    .toggle-separator {
+        display: none;
+    }
+
+    #camera-box,
+    #notifications {
+        width: 100%;
+    }
+}
+
+/* ECRA DE VISUALIZACAO: leitores de video e audio das gravacoes */
+#playback {
+    display: none;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+}
+
+#playback-video {
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    display: none;
+    background: #000;
+}
+
+#playback-audio {
+    width: 100%;
+    display: none;
+}
+
+#playback-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: none;
+}
+
+/* Barra por baixo do ecra, so' visivel enquanto se ve uma gravacao. */
+#playback-bar {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 80%;
+    max-width: 800px;
+    margin: 0 auto 10px auto;
+    color: #aaa;
+    font-size: 15px;
+}
+
+#playback-bar button {
+    font-size: 15px;
+    padding: 6px 14px;
+    margin: 0;
+}
+
+/* Com audio, a caixa nao precisa de ser alta. */
+#camera-box.audio-only {
+    aspect-ratio: auto;
+    height: 90px;
+}
+
+/* TABELAS (gravacoes do header e historico das abas)
+   O numero de linhas visiveis e' dado por --rows em cada lista; o
+   resto fica com scroll. As colunas sao definidas por tabela. */
+.table-row {
+    display: grid;
+    gap: 8px;
+    padding: 0 10px;
+    font-size: 15px;
+    line-height: 28px;
+}
+
+.table-header {
+    color: #aaa;
+    border-bottom: 1px solid #444;
+}
+
+.table-list {
+    height: calc(var(--rows, 3) * 28px + 8px);
+    overflow-y: auto;
+    border: 1px solid #444;
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+    background: #141414;
+    padding: 4px 0;
+}
+
+.table-empty {
+    color: #777;
+    padding: 0 10px;
+    line-height: 28px;
+    font-size: 15px;
+}
+
+#recordings {
+    width: 80%;
+    max-width: 800px;
+    margin: 0 auto 14px auto;
+    text-align: left;
+}
+
+#recordings .table-row {
+    grid-template-columns: 1.3fr 1fr 0.8fr 1.4fr;
+}
+
+#recordings-list {
+    --rows: 3;
+}
+
+/* Historico da aba Visual */
+#visual-history {
+    width: 90%;
+    max-width: 900px;
+    margin: 16px auto 0 auto;
+    text-align: left;
+}
+
+#visual-history .table-row {
+    grid-template-columns: 1.2fr 1.3fr 2fr 1.3fr;
+}
+
+#visual-history-list {
+    --rows: 5;
+}
+
+.recording-status {
+    color: #888;
+}
+
+.recording-status.failed {
+    color: #e74c3c;
+}
+
+/* Accoes da tabela: texto clicavel, para nao competir com os botoes
+   grandes do header. */
+.recording-action {
+    background: none;
+    border: none;
+    color: #3498db;
+    font-size: 15px;
+    padding: 0;
+    margin: 0 10px 0 0;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.recording-action:hover {
+    text-decoration: underline;
+}
+
+/* Nota pequena ao lado de um campo (limites, contagens da sessao). */
+.field-note {
+    color: #888;
+    font-size: 14px;
+    margin-left: 8px;
+}
+
+/* SINAL DE ESCUTA (aba Audio): azul enquanto escuta, verde quando
+   acabou de detetar, apagado quando esta parado. */
+.listen-signal {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    align-self: center;
+    background: #444;
+}
+
+.listen-signal.listening {
+    background: #3498db;
+    animation: dot-blink 2s ease-in-out infinite;
+}
+
+.listen-signal.detected {
+    background: #2ecc71;
+    animation: dot-blink 0.8s ease-in-out infinite;
+}
+
+/* Historico da aba Audio */
+#acoustic-history {
+    width: 90%;
+    max-width: 900px;
+    margin: 16px auto 0 auto;
+    text-align: left;
+}
+
+#acoustic-history .table-row {
+    grid-template-columns: 1.2fr 1fr 2fr 1.5fr;
+}
+
+#acoustic-history-list {
+    --rows: 5;
+}
+
+/* QUADRADINHOS DOS SENSORES (aba Combinada)
+   Um por sensor dentro de cada botao: cinzento enquanto esse sensor
+   nao detetou, verde quando detetou o evento em curso. */
+.sensor-squares {
+    display: block;
+    margin-top: 6px;
+}
+
+.sensor-square {
+    display: inline-block;
+    width: 20px;
+    height: 16px;
+    margin: 0 2px;
+    border-radius: 3px;
+    background: #555;
+    color: #bbb;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+}
+
+.toggle-button.on .sensor-square {
+    background: #1f7a45;
+}
+
+.sensor-square.detected {
+    background: #2ecc71;
+    color: #123;
+    font-weight: bold;
+    box-shadow: 0 0 0 1px #eaffef;
+}
+
+/* Historico da aba Combinada (tabela de auditoria) */
+#combined-history {
+    width: 95%;
+    max-width: 1000px;
+    margin: 16px auto 0 auto;
+    text-align: left;
+}
+
+#combined-history .table-row {
+    grid-template-columns: 1.1fr 1.3fr 0.4fr 0.4fr 1.1fr 1.7fr;
+}
+
+#combined-history-list {
+    --rows: 5;
+}
+
+.check-yes {
+    color: #2ecc71;
+}
+
+.check-no {
+    color: #e74c3c;
+}
+
+/* BOTAO DE FECHAR A VISUALIZACAO
+   Fica por cima do canto do ecra e so' aparece quando se esta a ver
+   uma gravacao -- sem ele, com o leitor aberto, nao havia forma
+   obvia de voltar ao stream. */
+#playback-close {
+    display: none;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 5;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    background: rgba(20, 20, 20, 0.85);
+    color: white;
+    font-size: 18px;
+    line-height: 34px;
+}
+
+#playback-close:hover {
+    background: #e74c3c;
+}
+
+#camera-box.playing #playback-close {
+    display: block;
+}
+
+/* CAIXAS DAS DETECOES AO VIVO por cima do video (ver recordings.js).
+   A posicao e o tamanho sao acertados pelo JavaScript, para ficar
+   exatamente por cima da imagem do video. */
+#playback-overlay {
+    display: none;
+    position: absolute;
+    z-index: 4;
+    pointer-events: none;
+}
+
+/* ABA CLASSIFICACAO */
+.panel-intro {
+    color: #aaa;
+    font-size: 15px;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+#classification-estimate {
+    display: block;
+    margin: 6px auto 0 auto;
+    max-width: 900px;
+}
+
+#classification-videos,
+#classification-history {
+    width: 95%;
+    max-width: 1000px;
+    margin: 16px auto 0 auto;
+    text-align: left;
+}
+
+.panel-title-actions {
+    float: right;
+    color: #888;
+    font-size: 14px;
+    font-weight: normal;
+}
+
+.panel-title-actions .recording-action {
+    margin: 0 0 0 10px;
+}
+
+#classification-videos .table-row {
+    grid-template-columns: 0.3fr 1.1fr 1.3fr 0.8fr 1fr 1.2fr;
+}
+
+/* As linhas da lista de videos sao <label>: clicar na linha marca o video. */
+#classification-video-list .table-row {
+    cursor: pointer;
+}
+
+#classification-video-list .table-row:hover {
+    background: #1f1f1f;
+}
+
+#classification-video-list {
+    --rows: 6;
+}
+
+#classification-history .table-row {
+    grid-template-columns: 1.1fr 2fr 0.6fr 0.7fr 1.5fr 1.3fr;
+}
+
+#classification-history .table-row span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#classification-history-list {
+    --rows: 5;
+}
+
+/* AVISO "A PROCESSAR" no header: enquanto ha videos a ser convertidos,
+   o programa nao deve ser desligado. */
+/* Faixa vermelha: sensor em falta ou sem ligação ao Pi */
+#sensor-alert-banner {
+    display: none;
+    max-width: 700px;
+    margin: 10px auto 0 auto;
+    padding: 8px 14px;
+    border-radius: 6px;
+    background: #9b1c1c;
+    color: #ffe3e3;
+    font-size: 16px;
+    font-weight: bold;
+    align-items: center;
+    gap: 12px;
+    animation: sensor-alert-pulse 1.5s ease-in-out infinite;
+}
+
+#sensor-alert-lines {
+    flex: 1;
+    text-align: left;
+}
+
+#sensor-alert-mute {
+    margin: 0;
+    padding: 4px 10px;
+    font-size: 13px;
+    background: #5c0f0f;
+    color: #ffe3e3;
+}
+
+@keyframes sensor-alert-pulse {
+    0%, 100% { background: #9b1c1c; }
+    50% { background: #c62828; }
+}
+
+#processing-banner {
+    display: none;
+    max-width: 700px;
+    margin: 10px auto 0 auto;
+    padding: 8px 14px;
+    border-radius: 6px;
+    background: #7a5a00;
+    color: #fff3c4;
+    font-size: 15px;
+}

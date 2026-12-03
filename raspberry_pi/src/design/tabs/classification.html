@@ -1,0 +1,67 @@
+<div id="panel-classification" class="tab-panel">
+
+    <h2>Classificação de vídeos</h2>
+
+    <p class="panel-intro">
+        Corre o YOLO de X em X frames nos vídeos escolhidos e grava uma cópia com as caixas
+        desenhadas (o vídeo original não é alterado). Só pode correr com todos os modos de
+        deteção desligados.
+    </p>
+
+    <div class="controls">
+        <label>
+            Classificar de
+            <input type="number" id="classification-step" min="1" max="1000" step="1" value="20">
+            em frames
+        </label>
+        <span id="classification-step-note" class="field-note"></span>
+    </div>
+
+    <div class="toggle-row">
+        <button id="classification-toggle" class="toggle-button" onclick="toggleClassification()">
+            Classificar Vídeos
+            <span class="toggle-state">OFF</span>
+        </button>
+    </div>
+
+    <div id="classification-estimate" class="field-note"></div>
+
+    <div id="classification-videos">
+        <div class="panel-title">
+            Vídeos na pen
+            <span class="panel-title-actions">
+                Selecionar:
+                <button class="recording-action" onclick="selectClassificationVideos('all')">Todos</button>
+                <button class="recording-action" onclick="selectClassificationVideos('unclassified')">Por classificar</button>
+                <button class="recording-action" onclick="selectClassificationVideos('none')">Nenhum</button>
+            </span>
+        </div>
+
+        <div class="table-row table-header">
+            <span></span>
+            <span>Data / Hora</span>
+            <span>Origem</span>
+            <span>Duração</span>
+            <span>Estado</span>
+            <span>Ações</span>
+        </div>
+
+        <div id="classification-video-list" class="table-list"></div>
+    </div>
+
+    <div id="classification-history">
+        <div class="panel-title">Histórico de classificações</div>
+
+        <div class="table-row table-header">
+            <span>Data / Hora</span>
+            <span>Vídeo</span>
+            <span>Passo</span>
+            <span>Tempo</span>
+            <span>Deteção</span>
+            <span>Ações</span>
+        </div>
+
+        <div id="classification-history-list" class="table-list"></div>
+    </div>
+
+</div>

@@ -1,0 +1,47 @@
+<div id="panel-acoustic" class="tab-panel">
+
+    <h2>Deteção Áudio</h2>
+
+    <div class="controls">
+        <label>
+            Taxa deteção (s):
+            <input type="number" id="acoustic-interval" min="1" step="1" value="1">
+        </label>
+        <span id="acoustic-interval-note" class="field-note">mínimo 1 s</span>
+    </div>
+
+    <!-- Apenas um destes modos pode estar ligado de cada vez. -->
+    <div class="toggle-row">
+
+        <button id="acoustic-detection" class="toggle-button" onclick="toggleAcousticMode('detection')">
+            Deteção Áudio
+            <span class="toggle-state">OFF</span>
+        </button>
+
+        <button id="acoustic-take" class="toggle-button" onclick="toggleAcousticMode('take')">
+            Gravar Deteção Áudio
+            <span class="toggle-state">OFF</span>
+        </button>
+
+        <!-- Azul enquanto escuta, verde durante alguns segundos depois
+             de uma deteção. -->
+        <span id="acoustic-signal" class="listen-signal" title="Estado da escuta"></span>
+
+    </div>
+
+    <div id="acoustic-counts" class="field-note"></div>
+
+    <div id="acoustic-history">
+        <div class="panel-title">Histórico de deteções</div>
+
+        <div class="table-row table-header">
+            <span>Data / Hora</span>
+            <span>Modo</span>
+            <span>Deteção</span>
+            <span>Ações</span>
+        </div>
+
+        <div id="acoustic-history-list" class="table-list"></div>
+    </div>
+
+</div>

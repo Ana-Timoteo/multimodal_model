@@ -1,0 +1,11 @@
+
+
+model_path: "models/yolo11_v1/best.pt"
+
+# Limiar minimo de confianca para uma decete ser considerada valida.
+conf_threshold: 0.50
+
+# Classes que o modelo foi treinado a reconhecer (mesma ordem usada no treino).
+# amel = Apis mellifera (abelha), vcra = Vespa crabro, vespsp = Vespa sp.,
+# vvel = Vespa velutina (o alvo), vzon = outra especie do genero.
+class_names: ['amel', 'vcra', 'vespsp', 'vvel', 'vzon']

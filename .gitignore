@@ -20,7 +20,10 @@ __pycache__/
 **/models/
 **/results/
 **/rascunho/
+**/test_results/
+**/test_images/
 *.npz
+*.zip
 
 # Logs e arquivos temporários
 .DS_Store
@@ -29,5 +32,6 @@ Thumbs.db
 .idea/
 
 # Claude local configuration
+raspberry_pi/src/acoustic/Claude outputs/
 .claude/
 CLAUDE.md

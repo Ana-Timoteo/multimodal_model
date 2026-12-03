@@ -1,0 +1,48 @@
+<div id="panel-visual" class="tab-panel active">
+
+    <h2>Deteção Visual</h2>
+
+    <div class="controls">
+        <label>
+            Taxa deteção (s):
+            <input type="number" id="visual-interval" min="4" step="1" value="5">
+        </label>
+        <span id="visual-interval-note" class="field-note">mínimo 4 s</span>
+    </div>
+
+    <!-- Apenas um destes modos pode estar ligado de cada vez. -->
+    <div class="toggle-row">
+
+        <button id="visual-single" class="toggle-button" onclick="runVisualSingle()">
+            Deteção Imagem
+            <span class="toggle-state">OFF</span>
+        </button>
+
+        <button id="visual-continuous_image" class="toggle-button" onclick="toggleVisualMode('continuous_image')">
+            Gravar Deteção Contínua Img.
+            <span class="toggle-state">OFF</span>
+        </button>
+
+        <button id="visual-continuous_video" class="toggle-button" onclick="toggleVisualMode('continuous_video')">
+            Gravar Deteção Contínua Vídeo
+            <span class="toggle-state">OFF</span>
+        </button>
+
+    </div>
+
+    <div id="visual-counts" class="field-note"></div>
+
+    <div id="visual-history">
+        <div class="panel-title">Histórico de deteções</div>
+
+        <div class="table-row table-header">
+            <span>Data / Hora</span>
+            <span>Modo</span>
+            <span>Deteção</span>
+            <span>Ações</span>
+        </div>
+
+        <div id="visual-history-list" class="table-list"></div>
+    </div>
+
+</div>

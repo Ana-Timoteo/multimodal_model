@@ -1,0 +1,66 @@
+# program_service.service
+#
+# O programa (main.py) como servico do systemd. Arranca sozinho com o
+# Pi e pode ser ligado e desligado pelo botao verde da breadboard (ver
+# button_control.py) ou a mao:
+#
+#     sudo systemctl start program_service
+#     sudo systemctl stop program_service
+#     sudo systemctl status program_service
+#     journalctl -u program_service -f        (ver o que ele escreve)
+#
+# Os caminhos ja estao acertados para este Pi:
+#     venv          /mnt/storage/venv   (pen STORAGE)
+#     pen de dados  /mnt/data           (pen KINGSTON)
+#     codigo        /home/admin-02/multimodal_model/raspberry_pi/src
+#
+# Como ambas as pens sao montadas depois do arranque, o RequiresMountsFor
+# abaixo e' indispensavel: sem ele o servico arranca antes de a pen do
+# venv estar montada e falha com "Unable to locate executable"
+# (status=203/EXEC).
+#
+# Instalar:
+#     sudo cp program_service.service /etc/systemd/system/
+#     sudo systemctl daemon-reload
+#     sudo systemctl enable program_service    (arrancar com o Pi)
+#
+# Confirmar que o caminho esta bom, antes de reiniciar:
+#     systemctl cat program_service | grep ExecStart
+#     sudo systemctl start program_service && systemctl status program_service
+
+[Unit]
+Description=Stop Vespa - deteccao de vespa velutina
+After=network-online.target
+Wants=network-online.target
+
+# Cinco tentativas em dois minutos; se falhar sempre, o servico fica
+# parado em vez de reiniciar para sempre (foi o que aconteceu com o
+# caminho do venv errado: 13 tentativas seguidas no log).
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+# Espera que as duas pens estejam montadas antes de arrancar: a de
+# dados (/mnt/data) e a que tem o venv (/mnt/storage).
+RequiresMountsFor=/mnt/data /mnt/storage
+
+[Service]
+Type=simple
+User=admin-02
+WorkingDirectory=/home/admin-02/multimodal_model/raspberry_pi/src
+# O python do venv, chamado pelo caminho completo -- o systemd nao faz
+# "activate" nenhum, e isto tem o mesmo efeito.
+ExecStart=/mnt/storage/venv/bin/python3 main.py
+
+# O programa fecha sozinho ao receber SIGTERM: para gravacoes, fecha
+# ficheiros e desliga a camara. Estes 60 segundos sao a margem para
+# esse fecho -- o trabalho pesado (takes por processar) e' esperado
+# antes, pelo supervisor dos botoes.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+# Se rebentar, volta a arrancar. No campo e' preferivel a ficar parado.
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
